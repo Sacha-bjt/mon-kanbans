@@ -1,43 +1,92 @@
-// src/pages/DashboardPage.jsx
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import UserTable from '../components/UserTable';
+import TaskList from '../components/TaskList'; 
+
 export default function DashboardPage({ session }) {
- const [users, setUsers] = useState([]);
- const [loading, setLoading] = useState(true);
- async function fetchUsers() {
- const { data, error } = await supabase
- .from('profiles')
- .select('*')
- .order('created_at', { ascending: false });
- if (!error) setUsers(data || []);
- setLoading(false);
- }
- useEffect(() => { fetchUsers(); }, []);
- async function handleLogout() {
- await supabase.auth.signOut();
- }
- return (
- <div style={{ minHeight: '100vh', background: '#F8FAFC' }}>
- <header style={{ background: '#1A8C82', color: 'white',
- padding: '1rem 2rem', display: 'flex', justifyContent: 'space-between'
-}}>
- <h1>🗂 KanbanRT — Dashboard</h1>
- <div>
- <span style={{ marginRight: '1rem' }}>{session.user.email}</span>
- <button onClick={handleLogout}
- style={{ background: 'white', color: '#1A8C82',
- border: 'none', padding: '0.5rem 1rem', borderRadius: '6px',
- cursor: 'pointer' }}>
- Déconnexion
- </button>
- </div>
- </header>
- <main style={{ padding: '2rem' }}>
- <h2>👥 Utilisateurs inscrits</h2>
- {loading ? <p>Chargement...</p>
- : <UserTable users={users} onRefresh={fetchUsers} />}
- </main>
- </div>
- );
+    // State pour la gestion des utilisateurs (issu du TD2)
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // State pour la navigation par onglets et le tableau (issu du TD3)
+    const [tab, setTab] = useState('tasks');
+    const [boardId, setBoardId] = useState(null);
+
+    // Récupérer les utilisateurs (TD2)
+    async function fetchUsers() {
+        const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .order('created_at', { ascending: false });
+        if (!error) setUsers(data || []);
+        setLoading(false);
+    }
+
+    useEffect(() => { 
+        fetchUsers(); 
+    }, []);
+
+    // Récupérer le premier tableau pour les tâches (TD3)
+    useEffect(() => {
+        supabase.from('boards').select('id').limit(1)
+            .then(({ data }) => { 
+                if (data && data[0]) setBoardId(data[0].id); 
+            });
+    }, []);
+
+    // Déconnexion
+    async function handleLogout() {
+        await supabase.auth.signOut();
+    }
+
+    return (
+        <div style={{ minHeight: '100vh', background: '#F8FAFC' }}>
+            <header style={{ background: '#1A8C82', color: 'white', padding: '1rem 2rem', display: 'flex', justifyContent: 'space-between' }}>
+                <h1 style={{ margin: 0 }}>KanbanRT Dashboard</h1>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <span style={{ marginRight: '1rem' }}>{session.user.email}</span>
+                    <button onClick={handleLogout}
+                        style={{ background: 'white', color: '#1A8C82', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer' }}>
+                        Déconnexion
+                    </button>
+                </div>
+            </header>
+
+            <main style={{ padding: '2rem' }}>
+                {/* Navigation par onglets */}
+                <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+                    {[
+                        ['tasks', 'Tâches'],
+                        ['users', 'Utilisateurs']
+                    ].map(([key, label]) => (
+                        <button 
+                            key={key} 
+                            onClick={() => setTab(key)} 
+                            style={{
+                                padding: '0.5rem 1rem', 
+                                borderRadius: '6px', 
+                                border: 'none',
+                                cursor: 'pointer',
+                                background: tab === key ? '#1A8C82' : 'white',
+                                color: tab === key ? 'white' : '#1E293B',
+                                fontWeight: tab === key ? 700 : 400
+                            }}>
+                            {label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Affichage conditionnel : Tâches */}
+                {tab === 'tasks' && boardId && <TaskList boardId={boardId} />}
+                {tab === 'tasks' && !boardId && (
+                    <p style={{ color: '#94A3B8' }}>Aucun tableau trouvé. Créez-en un via SQL Editor.</p>
+                )}
+
+                {/* Affichage conditionnel : Utilisateurs */}
+                {tab === 'users' && (
+                    loading ? <p>Chargement...</p> : <UserTable users={users} onRefresh={fetchUsers} />
+                )}
+            </main>
+        </div>
+    );
 }
