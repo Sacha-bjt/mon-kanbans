@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import UserTable from '../components/UserTable';
-import TaskList from '../components/TaskList'; 
+import TaskList from '../components/TaskList';
+// 1. On importe le nouveau composant Navbar 
+import Navbar from '../components/Navbar'; 
 
 export default function DashboardPage({ session }) {
     // State pour la gestion des utilisateurs (issu du TD2)
@@ -34,26 +36,14 @@ export default function DashboardPage({ session }) {
             });
     }, []);
 
-    // Déconnexion
-    async function handleLogout() {
-        await supabase.auth.signOut();
-    }
-
     return (
         <div style={{ minHeight: '100vh', background: '#F8FAFC' }}>
-            <header style={{ background: '#1A8C82', color: 'white', padding: '1rem 2rem', display: 'flex', justifyContent: 'space-between' }}>
-                <h1 style={{ margin: 0 }}>KanbanRT Dashboard</h1>
-                <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <span style={{ marginRight: '1rem' }}>{session.user.email}</span>
-                    <button onClick={handleLogout}
-                        style={{ background: 'white', color: '#1A8C82', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer' }}>
-                        Déconnexion
-                    </button>
-                </div>
-            </header>
+            
+            {/* 2. On remplace l'ancien <header> par la Navbar en lui passant la session  */}
+            <Navbar session={session} />
 
             <main style={{ padding: '2rem' }}>
-                {/* Navigation par onglets */}
+                {/* Navigation par onglets (inchangé) [cite: 93] */}
                 <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
                     {[
                         ['tasks', 'Tâches'],
@@ -76,13 +66,13 @@ export default function DashboardPage({ session }) {
                     ))}
                 </div>
 
-                {/* Affichage conditionnel : Tâches */}
+                {/* Affichage conditionnel : Tâches (inchangé) [cite: 93] */}
                 {tab === 'tasks' && boardId && <TaskList boardId={boardId} />}
                 {tab === 'tasks' && !boardId && (
                     <p style={{ color: '#94A3B8' }}>Aucun tableau trouvé. Créez-en un via SQL Editor.</p>
                 )}
 
-                {/* Affichage conditionnel : Utilisateurs */}
+                {/* Affichage conditionnel : Utilisateurs (inchangé) [cite: 93] */}
                 {tab === 'users' && (
                     loading ? <p>Chargement...</p> : <UserTable users={users} onRefresh={fetchUsers} />
                 )}
